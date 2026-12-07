@@ -134,6 +134,15 @@ export function createSocketServer(httpServer: HttpServer) {
       ack?.(res.ok ? { ok: true, data: { selectedWord: res.selectedWord! } } : { ok: false, error: res.error });
     });
 
+    socket.on('game:revealHint', async (ack) => {
+      if (!limiter.consume(`${socket.id}:hint`, 4, 10_000)) {
+        ack?.({ ok: false, error: 'Slow down before revealing another hint!' });
+        return;
+      }
+      const res = await roomManager.handleRevealHint(socket);
+      ack?.(res.ok ? { ok: true, data: { wordHint: res.wordHint! } } : { ok: false, error: res.error });
+    });
+
     // Drawing events (strictly validated + drawer-authorized inside roomManager + rate limited)
     socket.on('draw:start', (payload) => {
       if (!limiter.consume(`${socket.id}:draw`, 300, 10_000)) return;

@@ -8,6 +8,7 @@ export const GAME_DEFAULTS = {
   language: 'en' as const,
   difficulty: 'NORMAL' as const,
   isPrivate: false,
+  wordHintsEnabled: true,
   wordSelectionSeconds: 15,
   roundResultsSeconds: 7,
   reconnectGraceSeconds: 30,

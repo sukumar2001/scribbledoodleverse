@@ -166,6 +166,7 @@ export class RoomManager {
         language: dbRoom.language as GameLanguage,
         difficulty: dbRoom.difficulty as WordDifficulty,
         isPrivate: dbRoom.isPrivate,
+        wordHintsEnabled: dbRoom.wordHintsEnabled,
         customWords: dbRoom.customWords,
       },
       status,
@@ -596,6 +597,7 @@ export class RoomManager {
         language: room.settings.language,
         difficulty: room.settings.difficulty,
         isPrivate: room.settings.isPrivate,
+        wordHintsEnabled: room.settings.wordHintsEnabled,
         customWords: room.settings.customWords ?? [],
       },
     });
@@ -901,23 +903,25 @@ export class RoomManager {
       this.io.to(drawer.socketId).emit('game:drawerWord', { word });
     }
 
-    // Schedule progressive hint reveals at 50% and 75% elapsed time
+    // Schedule progressive hint reveals at 50% and 75% elapsed time when enabled
     const durationMs = room.settings.drawTimeSeconds * 1000;
-    for (const fraction of [0.5, 0.75]) {
-      const timer = setTimeout(() => {
-        if (room.status !== 'DRAWING' || !room.selectedWord) return;
-        const idx = pickNextRevealIndex(room.selectedWord, room.revealedIndices);
-        if (idx !== null) {
-          room.revealedIndices.add(idx);
-          const hint = buildWordHint(room.selectedWord, room.revealedIndices);
-          this.io?.to(room.code).emit('game:hintUpdate', {
-            wordHint: hint,
-            wordLength: room.selectedWord.length,
-          });
-          this.broadcastRoomState(room);
-        }
-      }, Math.floor(durationMs * fraction));
-      room.hintTimers.push(timer);
+    if (room.settings.wordHintsEnabled) {
+      for (const fraction of [0.5, 0.75]) {
+        const timer = setTimeout(() => {
+          if (room.status !== 'DRAWING' || !room.selectedWord) return;
+          const idx = pickNextRevealIndex(room.selectedWord, room.revealedIndices);
+          if (idx !== null) {
+            room.revealedIndices.add(idx);
+            const hint = buildWordHint(room.selectedWord, room.revealedIndices);
+            this.io?.to(room.code).emit('game:hintUpdate', {
+              wordHint: hint,
+              wordLength: room.selectedWord.length,
+            });
+            this.broadcastRoomState(room);
+          }
+        }, Math.floor(durationMs * fraction));
+        room.hintTimers.push(timer);
+      }
     }
 
     room.phaseTimer = setTimeout(() => {
@@ -925,6 +929,37 @@ export class RoomManager {
         void this.finishTurn(room, 'TIME_UP');
       }
     }, durationMs);
+  }
+
+  async handleRevealHint(socket: TypedSocket): Promise<{ ok: boolean; error?: string; wordHint?: string }> {
+    const ctx = this.getSocketContext(socket);
+    if (!ctx) return { ok: false, error: 'Not connected to a room' };
+    const { room, player } = ctx;
+
+    if (room.status !== 'DRAWING' || !room.selectedWord) {
+      return { ok: false, error: 'Hints are only available while drawing' };
+    }
+    if (room.drawerId !== player.id) {
+      return { ok: false, error: 'Only the current drawer can reveal a hint' };
+    }
+    if (!room.settings.wordHintsEnabled) {
+      return { ok: false, error: 'Word hints are disabled in this room' };
+    }
+
+    const idx = pickNextRevealIndex(room.selectedWord, room.revealedIndices);
+    if (idx === null) {
+      return { ok: false, error: 'Maximum hint letters already revealed' };
+    }
+
+    room.revealedIndices.add(idx);
+    const wordHint = buildWordHint(room.selectedWord, room.revealedIndices);
+    this.io?.to(room.code).emit('game:hintUpdate', {
+      wordHint,
+      wordLength: room.selectedWord.length,
+    });
+    this.broadcastRoomState(room);
+    await this.emitSystemMessage(room, `${player.name} revealed a hint letter!`);
+    return { ok: true, wordHint };
   }
 
   private async finishTurn(

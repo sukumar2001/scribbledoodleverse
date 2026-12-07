@@ -32,6 +32,7 @@ export const roomSettingsSchema = z.object({
   language: z.enum(['en', 'es', 'fr', 'de']).default(GAME_DEFAULTS.language),
   difficulty: z.enum(DIFFICULTIES).default(GAME_DEFAULTS.difficulty),
   isPrivate: z.boolean().default(GAME_DEFAULTS.isPrivate),
+  wordHintsEnabled: z.boolean().default(GAME_DEFAULTS.wordHintsEnabled),
   customWords: z
     .array(z.string().trim().min(2).max(32))
     .max(50)

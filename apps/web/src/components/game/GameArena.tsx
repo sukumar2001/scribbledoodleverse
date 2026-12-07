@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   Crown,
+  Lightbulb,
   LogOut,
   MessageSquare,
   RotateCcw,
@@ -137,6 +138,23 @@ export function GameArena({
     socket.emit('reaction:send', { emoji });
   };
 
+  const handleRevealHint = () => {
+    socket.emit('game:revealHint', (res) => {
+      if (!res?.ok && res?.error) {
+        toast(res.error, 'info');
+      }
+    });
+  };
+
+  const canGiveMoreHints = useMemo(() => {
+    if (!room.settings.wordHintsEnabled || !drawerWord) return false;
+    const letterCount = [...drawerWord].filter((c) => c !== ' ' && c !== '-').length;
+    const blankCount = (room.wordHint.match(/_/g) ?? []).length;
+    const revealedCount = Math.max(0, letterCount - blankCount);
+    const maxRevealed = Math.max(1, Math.floor(letterCount * 0.45));
+    return revealedCount < maxRevealed;
+  }, [drawerWord, room.settings.wordHintsEnabled, room.wordHint]);
+
   const guessDisabled = room.status === 'DRAWING' && isDrawer;
 
   return (
@@ -156,19 +174,50 @@ export function GameArena({
         </div>
 
         {/* Center Word / Hint Display */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap justify-center">
           {room.status === 'DRAWING' && (
-            <div className="px-4 py-1.5 rounded-xl bg-surface-950/90 border border-cyan-400/30 text-center">
+            <div className="px-4 py-1.5 rounded-xl bg-surface-950/90 border border-cyan-400/30 text-center flex flex-wrap items-center justify-center gap-3">
               {isDrawer && drawerWord ? (
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] uppercase tracking-wider text-slate-400">Draw:</span>
-                  <span
-                    data-testid="drawer-secret-word"
-                    className="font-mono font-bold text-base sm:text-lg text-amber-300 tracking-wide"
-                  >
-                    {drawerWord}
-                  </span>
-                </div>
+                <>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] uppercase tracking-wider text-slate-400">Draw:</span>
+                    <span
+                      data-testid="drawer-secret-word"
+                      className="font-mono font-bold text-base sm:text-lg text-amber-300 tracking-wide"
+                    >
+                      {drawerWord}
+                    </span>
+                  </div>
+                  <div className="hidden sm:block h-4 w-px bg-white/15" />
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] uppercase tracking-wider text-slate-400">
+                      Guessers see:
+                    </span>
+                    <span
+                      data-testid="drawer-hint-preview"
+                      className="font-mono text-xs sm:text-sm font-semibold text-cyan-300 tracking-[0.15em]"
+                    >
+                      {room.wordHint}
+                    </span>
+                  </div>
+                  {room.settings.wordHintsEnabled && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={!canGiveMoreHints}
+                      onClick={handleRevealHint}
+                      icon={<Lightbulb className="w-3.5 h-3.5 text-amber-300" />}
+                      data-testid="give-hint-btn"
+                      title={
+                        canGiveMoreHints
+                          ? 'Reveal a hint letter to guessers'
+                          : 'Maximum hint letters revealed'
+                      }
+                    >
+                      Give Hint
+                    </Button>
+                  )}
+                </>
               ) : (
                 <div className="flex items-center gap-2">
                   <span
@@ -178,6 +227,9 @@ export function GameArena({
                     {room.wordHint}
                   </span>
                   <span className="text-xs text-slate-400">({room.wordLength})</span>
+                  {!room.settings.wordHintsEnabled && (
+                    <Badge tone="slate">No Hints</Badge>
+                  )}
                 </div>
               )}
             </div>

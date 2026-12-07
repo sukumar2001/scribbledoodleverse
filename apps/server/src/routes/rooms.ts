@@ -148,6 +148,7 @@ roomsRouter.post('/', optionalAuth, async (req: AuthenticatedRequest, res) => {
       drawTimeSeconds: data.drawTimeSeconds,
       language: data.language,
       difficulty: data.difficulty,
+      wordHintsEnabled: data.wordHintsEnabled,
       customWords: data.customWords ?? [],
       players: {
         create: {

@@ -256,6 +256,18 @@ describe('DoodleVerse Multiplayer & API Integration', () => {
     });
     expect(drawerGuess.data?.matched).toBe(false);
 
+    // Non-drawer cannot reveal hint; drawer CAN reveal hint
+    const nonDrawerHint = await new Promise<{ ok: boolean }>((resolve) => {
+      p2Reconnected.emit('game:revealHint', (res) => resolve(res));
+    });
+    expect(nonDrawerHint.ok).toBe(false);
+
+    const drawerHint = await new Promise<{ ok: boolean; data?: { wordHint: string } }>((resolve) => {
+      hostSocket.emit('game:revealHint', (res) => resolve(res));
+    });
+    expect(drawerHint.ok).toBe(true);
+    expect(drawerHint.data?.wordHint).toMatch(/[A-Za-z]/);
+
     // Guesser submits correct word (mixed case + spaces)
     const roundSummaryPromise = new Promise<PublicRoomSnapshot>((resolve) => {
       p2Reconnected.on('room:state', (state) => {

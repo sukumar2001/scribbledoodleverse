@@ -32,6 +32,7 @@ export interface RoomSettings {
   language: GameLanguage;
   difficulty: WordDifficulty;
   isPrivate: boolean;
+  wordHintsEnabled: boolean;
   customWords?: string[];
 }
 

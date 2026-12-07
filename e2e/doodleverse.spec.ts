@@ -58,9 +58,16 @@ test.describe('DoodleVerse End-to-End Multiplayer & Responsiveness', () => {
     await firstWordBtn.click();
 
     await expect(hostPage.getByTestId('drawer-secret-word')).toHaveText(chosenWord);
+    await expect(hostPage.getByTestId('drawer-hint-preview')).toBeVisible();
+    await expect(hostPage.getByTestId('give-hint-btn')).toBeVisible();
     await expect(guestPage.getByTestId('word-hint')).toBeVisible();
     const guestPageText = await guestPage.locator('body').textContent();
     expect(guestPageText?.toLowerCase()).not.toContain(chosenWord.toLowerCase());
+
+    // Drawer gives a manual hint letter and guesser sees an updated hint
+    const hintBefore = (await guestPage.getByTestId('word-hint').textContent())!;
+    await hostPage.getByTestId('give-hint-btn').click();
+    await expect(guestPage.getByTestId('word-hint')).not.toHaveText(hintBefore);
 
     // 6. Real HTML5 Canvas drawing synchronization from Host to Guest
     const hostCanvas = hostPage.getByTestId('drawing-canvas');

@@ -59,6 +59,7 @@ export interface ClientToServerEvents {
     payload: z.infer<typeof wordSelectSchema>,
     ack?: (res: SocketAck<{ selectedWord: string }>) => void,
   ) => void;
+  'game:revealHint': (ack?: (res: SocketAck<{ wordHint: string }>) => void) => void;
 
   'draw:start': (payload: z.infer<typeof drawStartSchema>) => void;
   'draw:move': (payload: z.infer<typeof drawMoveSchema>) => void;

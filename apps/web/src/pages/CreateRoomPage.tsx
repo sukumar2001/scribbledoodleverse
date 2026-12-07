@@ -34,6 +34,7 @@ export function CreateRoomPage() {
   const [language, setLanguage] = useState<GameLanguage>(GAME_DEFAULTS.language);
   const [difficulty, setDifficulty] = useState<WordDifficulty>(GAME_DEFAULTS.difficulty);
   const [isPrivate, setIsPrivate] = useState<boolean>(GAME_DEFAULTS.isPrivate);
+  const [wordHintsEnabled, setWordHintsEnabled] = useState<boolean>(GAME_DEFAULTS.wordHintsEnabled);
   const [customWordsRaw, setCustomWordsRaw] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -58,6 +59,7 @@ export function CreateRoomPage() {
       language,
       difficulty,
       isPrivate: Boolean(isPrivate || password.trim().length > 0),
+      wordHintsEnabled,
       ...(customWords.length > 0 ? { customWords } : {}),
     };
 
@@ -184,6 +186,13 @@ export function CreateRoomPage() {
             onChange={(next) => setIsPrivate(next)}
             label="Private Room"
             description="Private rooms are hidden from the public room browser and require an invite link or code."
+          />
+
+          <Toggle
+            checked={wordHintsEnabled}
+            onChange={setWordHintsEnabled}
+            label="Word Hints"
+            description="Gradually reveal letters during drawing and let the drawer share manual hint letters."
           />
 
           <Input

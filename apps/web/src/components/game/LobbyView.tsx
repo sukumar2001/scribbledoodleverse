@@ -55,6 +55,7 @@ export function LobbyView({ room, myPlayerId, socket, onLeave }: LobbyViewProps)
   const [editLanguage, setEditLanguage] = useState<GameLanguage>(room.settings.language);
   const [editDifficulty, setEditDifficulty] = useState<WordDifficulty>(room.settings.difficulty);
   const [editPrivate, setEditPrivate] = useState(room.settings.isPrivate);
+  const [editWordHints, setEditWordHints] = useState(room.settings.wordHintsEnabled);
 
   const inviteLink = `${window.location.origin}/join/${room.code}`;
 
@@ -107,6 +108,7 @@ export function LobbyView({ room, myPlayerId, socket, onLeave }: LobbyViewProps)
         language: editLanguage,
         difficulty: editDifficulty,
         isPrivate: editPrivate,
+        wordHintsEnabled: editWordHints,
       },
       (res) => {
         if (!res?.ok) {
@@ -152,6 +154,8 @@ export function LobbyView({ room, myPlayerId, socket, onLeave }: LobbyViewProps)
               <span>{room.settings.difficulty}</span>
               <span>•</span>
               <span>{room.settings.language.toUpperCase()}</span>
+              <span>•</span>
+              <span>{room.settings.wordHintsEnabled ? 'Hints On' : 'Hints Off'}</span>
             </div>
           </div>
 
@@ -281,6 +285,7 @@ export function LobbyView({ room, myPlayerId, socket, onLeave }: LobbyViewProps)
                     setEditLanguage(room.settings.language);
                     setEditDifficulty(room.settings.difficulty);
                     setEditPrivate(room.settings.isPrivate);
+                    setEditWordHints(room.settings.wordHintsEnabled);
                     setSettingsOpen(true);
                   }}
                 >
@@ -362,6 +367,12 @@ export function LobbyView({ room, myPlayerId, socket, onLeave }: LobbyViewProps)
             onChange={setEditPrivate}
             label="Private Room"
             description="Hide room from the public room browser"
+          />
+          <Toggle
+            checked={editWordHints}
+            onChange={setEditWordHints}
+            label="Word Hints"
+            description="Allow progressive and manual hint letters while drawing"
           />
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="secondary" onClick={() => setSettingsOpen(false)}>

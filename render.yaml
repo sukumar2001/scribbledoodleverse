@@ -8,7 +8,7 @@ services:
   - type: web
     name: doodleverse-server
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm ci && npm --workspace=@doodleverse/shared run build && npm --workspace=@doodleverse/server run db:generate && npm --workspace=@doodleverse/server run build
     startCommand: npm --workspace=@doodleverse/server run db:migrate:deploy && npm --workspace=@doodleverse/server run start
     healthCheckPath: /health
@@ -22,7 +22,7 @@ services:
       - key: SESSION_SECRET
         generateValue: true
       - key: CORS_ORIGIN
-        sync: false
+        value: https://doodleverse-game.netlify.app
       - key: RATE_LIMIT_WINDOW_MS
         value: "60000"
       - key: RATE_LIMIT_MAX_REQUESTS

@@ -1,0 +1,28 @@
+{
+  "name": "doodleverse",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DoodleVerse — Real-time multiplayer drawing and guessing game",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n db,server,web -c cyan,magenta,green \"npm run dev:db\" \"npm run dev:server\" \"npm run dev:web\"",
+    "dev:db": "node scripts/start-local-db.mjs",
+    "dev:server": "npm --workspace=@doodleverse/server run dev",
+    "dev:web": "npm --workspace=@doodleverse/web run dev",
+    "build": "npm --workspace=@doodleverse/shared run build && npm --workspace=@doodleverse/server run build && npm --workspace=@doodleverse/web run build",
+    "test": "npm --workspace=@doodleverse/server run test && npm --workspace=@doodleverse/web run test",
+    "test:e2e": "npx playwright test",
+    "db:generate": "npm --workspace=@doodleverse/server run db:generate",
+    "db:migrate": "npm --workspace=@doodleverse/server run db:migrate",
+    "db:push": "npm --workspace=@doodleverse/server run db:push"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "concurrently": "^9.1.2",
+    "embedded-postgres": "^19.0.0-beta.20",
+    "typescript": "^5.7.2"
+  }
+}

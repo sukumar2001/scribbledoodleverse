@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoomStatus {
+  WAITING_FOR_PLAYERS
+  LOBBY
+  WORD_SELECTION
+  DRAWING
+  ROUND_RESULTS
+  NEXT_ROUND
+  FINAL_RESULTS
+  CLOSED
+}
+
+enum WordDifficulty {
+  EASY
+  NORMAL
+  HARD
+}
+
+enum ChatType {
+  CHAT
+  CORRECT_GUESS
+  SYSTEM
+  CLOSE_GUESS
+}
+
+model User {
+  id             String   @id @default(cuid())
+  username       String   @unique
+  displayName    String
+  passwordHash   String?
+  avatarId       String   @default("astro")
+  isGuest        Boolean  @default(false)
+  gamesPlayed    Int      @default(0)
+  gamesWon       Int      @default(0)
+  totalScore     Int      @default(0)
+  correctGuesses Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  roomPlayers RoomPlayer[]
+  gamePlayers GamePlayer[]
+
+  @@index([totalScore(sort: Desc)])
+  @@index([isGuest, totalScore(sort: Desc)])
+}
+
+model Room {
+  id              String         @id @default(cuid())
+  code            String         @unique
+  name            String
+  hostName        String
+  passwordHash    String?
+  isPrivate       Boolean        @default(false)
+  isActive        Boolean        @default(true)
+  status          RoomStatus     @default(LOBBY)
+  maxPlayers      Int            @default(8)
+  rounds          Int            @default(3)
+  drawTimeSeconds Int            @default(80)
+  language        String         @default("en")
+  difficulty      WordDifficulty @default(NORMAL)
+  customWords     String[]       @default([])
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  closedAt        DateTime?
+
+  players      RoomPlayer[]
+  games        Game[]
+  chatMessages ChatMessage[]
+
+  @@index([isActive, isPrivate, createdAt(sort: Desc)])
+  @@index([name])
+}
+
+model RoomPlayer {
+  id              String   @id @default(cuid())
+  roomId          String
+  userId          String?
+  name            String
+  avatarId        String   @default("astro")
+  playerTokenHash String
+  isHost          Boolean  @default(false)
+  isReady         Boolean  @default(false)
+  isOnline        Boolean  @default(true)
+  score           Int      @default(0)
+  joinedAt        DateTime @default(now())
+  lastSeenAt      DateTime @default(now())
+
+  room Room  @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([roomId, name])
+  @@index([roomId, isOnline])
+  @@index([playerTokenHash])
+}
+
+model Game {
+  id           String     @id @default(cuid())
+  roomId       String
+  status       RoomStatus @default(WORD_SELECTION)
+  totalRounds  Int
+  currentRound Int        @default(1)
+  winnerId     String?
+  winnerName   String?
+  startedAt    DateTime   @default(now())
+  endedAt      DateTime?
+
+  room         Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  rounds       GameRound[]
+  players      GamePlayer[]
+  chatMessages ChatMessage[]
+
+  @@index([roomId, startedAt(sort: Desc)])
+  @@index([endedAt(sort: Desc)])
+}
+
+model GameRound {
+  id             String         @id @default(cuid())
+  gameId         String
+  roundNumber    Int
+  turnNumber     Int
+  drawerPlayerId String
+  drawerName     String
+  word           String
+  difficulty     WordDifficulty
+  reason         String?
+  startedAt      DateTime       @default(now())
+  endedAt        DateTime?
+
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@index([gameId, roundNumber, turnNumber])
+}
+
+model GamePlayer {
+  id             String   @id @default(cuid())
+  gameId         String
+  roomPlayerId   String
+  userId         String?
+  playerName     String
+  avatarId       String
+  finalScore     Int      @default(0)
+  correctGuesses Int      @default(0)
+  rank           Int?
+
+  game Game  @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([gameId, roomPlayerId])
+  @@index([gameId, finalScore(sort: Desc)])
+  @@index([userId])
+}
+
+model ChatMessage {
+  id            String   @id @default(cuid())
+  roomId        String
+  gameId        String?
+  playerId      String?
+  playerName    String
+  message       String
+  type          ChatType @default(CHAT)
+  pointsAwarded Int?
+  createdAt     DateTime @default(now())
+
+  room Room  @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  game Game? @relation(fields: [gameId], references: [id], onDelete: SetNull)
+
+  @@index([roomId, createdAt(sort: Desc)])
+}
